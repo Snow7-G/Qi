@@ -179,16 +179,17 @@ export function PiLogoMark() {
       <rect width="64" height="64" rx="18" fill="#1f2638" />
       <text
         x="50%"
-        y="54%"
+        y="53%"
         textAnchor="middle"
         dominantBaseline="middle"
         fontFamily="SF Pro Display, SF Pro Text, ui-sans-serif, system-ui, sans-serif"
-        fontSize="34"
+        fontSize="28"
         fontStyle="italic"
         fontWeight="700"
+        letterSpacing="-0.5"
         fill="#ffffff"
       >
-        π
+        qi
       </text>
     </svg>
   );

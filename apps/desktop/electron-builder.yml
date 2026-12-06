@@ -1,6 +1,6 @@
-appId: com.pi-gui.desktop
-productName: pi-gui
-copyright: Copyright 2026 Matthew Lam
+appId: com.qi.desktop
+productName: qi
+copyright: Copyright 2026 qi contributors (based on pi-gui by Matthew Lam)
 electronVersion: 37.10.3
 
 directories:
@@ -54,10 +54,10 @@ mac:
 
 linux:
   category: Development
-  executableName: pi-gui
-  maintainer: Matthew Lam <minghinmatthew.lam@gmail.com>
-  vendor: pi-gui
-  synopsis: Codex-style desktop app for the pi coding agent
+  executableName: qi
+  maintainer: qi contributors
+  vendor: qi
+  synopsis: Desktop workspace for the pi coding agent
   description: A native desktop interface for pi coding agent sessions, workspaces, and tools.
   target:
     - target: AppImage
@@ -69,7 +69,7 @@ linux:
 
 deb:
   artifactName: ${productName}_${version}_${arch}.${ext}
-  packageName: pi-gui
+  packageName: qi
   packageCategory: devel
   priority: optional
   afterRemove: resources/linux/after-remove.sh
@@ -118,8 +118,3 @@ dmg:
   window:
     width: 540
     height: 380
-
-publish:
-  provider: github
-  owner: minghinmatthewlam
-  repo: pi-gui

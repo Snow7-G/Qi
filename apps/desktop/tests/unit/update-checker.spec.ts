@@ -34,23 +34,31 @@ test("compareSemver returns equal for unparseable input so no update is claimed"
   expect(compareSemver("0.80.3", "also-weird")).toBe(0);
 });
 
+const TEST_RELEASES_PAGE = "https://github.com/example-org/qi/releases";
+
 test("releaseUrlFor keeps the selected repository release URL", () => {
   expect(
-    releaseUrlFor({
-      tag_name: "v0.1.0-beta.34",
-      html_url: "https://github.com/minghinmatthewlam/pi-gui/releases/tag/v0.1.0-beta.34",
-    }),
-  ).toBe("https://github.com/minghinmatthewlam/pi-gui/releases/tag/v0.1.0-beta.34");
+    releaseUrlFor(
+      {
+        tag_name: "v0.1.0-beta.34",
+        html_url: `${TEST_RELEASES_PAGE}/tag/v0.1.0-beta.34`,
+      },
+      TEST_RELEASES_PAGE,
+    ),
+  ).toBe(`${TEST_RELEASES_PAGE}/tag/v0.1.0-beta.34`);
 });
 
 test("releaseUrlFor falls back to the exact tag instead of the generic latest route", () => {
-  expect(releaseUrlFor({ tag_name: "v0.1.0-beta.34" })).toBe(
-    "https://github.com/minghinmatthewlam/pi-gui/releases/tag/v0.1.0-beta.34",
+  expect(releaseUrlFor({ tag_name: "v0.1.0-beta.34" }, TEST_RELEASES_PAGE)).toBe(
+    `${TEST_RELEASES_PAGE}/tag/v0.1.0-beta.34`,
   );
   expect(
-    releaseUrlFor({
-      tag_name: "v0.1.0-beta.34",
-      html_url: "https://example.com/releases/tag/v0.1.0-beta.34",
-    }),
-  ).toBe("https://github.com/minghinmatthewlam/pi-gui/releases/tag/v0.1.0-beta.34");
+    releaseUrlFor(
+      {
+        tag_name: "v0.1.0-beta.34",
+        html_url: "https://example.com/releases/tag/v0.1.0-beta.34",
+      },
+      TEST_RELEASES_PAGE,
+    ),
+  ).toBe(`${TEST_RELEASES_PAGE}/tag/v0.1.0-beta.34`);
 });

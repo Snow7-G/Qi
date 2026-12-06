@@ -1,9 +1,11 @@
 import { app, net, Notification, shell } from "electron";
 
-// /releases/latest skips drafts and prereleases, so stable installs are only
-// told about stable releases.
-const RELEASES_URL = "https://api.github.com/repos/minghinmatthewlam/pi-gui/releases/latest";
-const RELEASES_PAGE = "https://github.com/minghinmatthewlam/pi-gui/releases";
+// Configure a GitHub "owner/repo" slug once qi publishes its own releases.
+const RELEASES_REPO = process.env.QI_RELEASES_REPO?.trim() || "";
+const RELEASES_URL = RELEASES_REPO
+  ? `https://api.github.com/repos/${RELEASES_REPO}/releases/latest`
+  : "";
+const RELEASES_PAGE = RELEASES_REPO ? `https://github.com/${RELEASES_REPO}/releases` : "";
 
 const CHECK_INTERVAL_MS = 4 * 60 * 60 * 1000; // 4 hours
 const INITIAL_DELAY_MS = 15_000; // 15 seconds after launch
@@ -25,6 +27,9 @@ export type GitHubRelease = {
 };
 
 export function openReleasesPage(releaseUrl = RELEASES_PAGE): Promise<void> {
+  if (!releaseUrl) {
+    return Promise.resolve();
+  }
   return shell.openExternal(releaseUrl);
 }
 
@@ -37,7 +42,7 @@ export function showUpdateNotification(
     return;
   }
   const notification = new Notification({
-    title: "pi-gui Release Available",
+    title: "qi Release Available",
     body: `Version ${latestVersion} is available (you have ${currentVersion}). Click to view the release.`,
   });
   notification.on("click", () => {
@@ -54,6 +59,9 @@ export function showUpdateNotification(
  * deduped notification, the manual menu path shows a dialog).
  */
 export async function checkForUpdate(): Promise<UpdateCheckResult> {
+  if (!RELEASES_URL) {
+    return { status: "error", message: "Update feed is not configured for qi yet." };
+  }
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
   let res: Response;
@@ -75,7 +83,7 @@ export async function checkForUpdate(): Promise<UpdateCheckResult> {
   }
 
   if (res.status === 404) {
-    return { status: "error", message: "No stable pi-gui release has been published yet." };
+    return { status: "error", message: "No stable qi release has been published yet." };
   }
   if (!res.ok) {
     return {
@@ -120,6 +128,9 @@ export async function checkForUpdate(): Promise<UpdateCheckResult> {
 }
 
 export function initUpdateChecker(): () => void {
+  if (!RELEASES_URL) {
+    return () => undefined;
+  }
   // Dedupe notifications per version so a still-unactioned update doesn't
   // re-notify on every 4-hour poll.
   let lastNotifiedVersion: string | undefined;
@@ -156,13 +167,16 @@ export function initUpdateChecker(): () => void {
   };
 }
 
-export function releaseUrlFor(release: GitHubRelease): string {
+export function releaseUrlFor(release: GitHubRelease, releasesPage = RELEASES_PAGE): string {
+  if (!releasesPage) {
+    return "";
+  }
   const tag = release.tag_name;
   if (!tag) {
-    return RELEASES_PAGE;
+    return releasesPage;
   }
 
-  const canonicalUrl = `${RELEASES_PAGE}/tag/${encodeURIComponent(tag)}`;
+  const canonicalUrl = `${releasesPage}/tag/${encodeURIComponent(tag)}`;
   if (!release.html_url) {
     return canonicalUrl;
   }
