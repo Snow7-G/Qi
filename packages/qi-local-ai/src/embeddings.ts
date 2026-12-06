@@ -1,5 +1,9 @@
 // P-0001, D-0001, F-0001
 import { createHash } from "node:crypto";
+import { existsSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { pathToFileURL } from "node:url";
 import type { CalibrationPair, CalibrationReport, EmbeddingProvider } from "./types.js";
 import { cosineSimilarityNormalized, normalizeVector } from "./vectors.js";
 
@@ -194,6 +198,7 @@ export interface OnnxE5Options {
   readonly cacheDir?: string;
   readonly localFilesOnly?: boolean;
   readonly dtype?: "q8" | "fp32" | "fp16";
+  readonly remoteHost?: string;
 }
 
 interface TransformersPipeline {
@@ -209,6 +214,7 @@ export class OnnxE5SmallEmbeddingProvider implements EmbeddingProvider {
   private readonly cacheDir?: string;
   private readonly localFilesOnly: boolean;
   private readonly dtype: "q8" | "fp32" | "fp16";
+  private readonly remoteHost?: string;
   private pipelinePromise: Promise<TransformersPipeline> | null = null;
 
   constructor(options: OnnxE5Options = {}) {
@@ -216,6 +222,7 @@ export class OnnxE5SmallEmbeddingProvider implements EmbeddingProvider {
     this.cacheDir = options.cacheDir;
     this.localFilesOnly = options.localFilesOnly ?? false;
     this.dtype = options.dtype ?? "q8";
+    this.remoteHost = options.remoteHost;
   }
 
   async embedQuery(text: string): Promise<Float32Array> {
@@ -251,18 +258,38 @@ export class OnnxE5SmallEmbeddingProvider implements EmbeddingProvider {
   private async loadPipeline(): Promise<TransformersPipeline> {
     const moduleName = "@huggingface/transformers";
     let mod: {
-      env?: { cacheDir?: string; allowRemoteModels?: boolean };
+      env?: { cacheDir?: string; allowRemoteModels?: boolean; remoteHost?: string };
       pipeline: (task: string, model: string, opts?: Record<string, unknown>) => Promise<TransformersPipeline>;
     };
     try {
       mod = (await import(moduleName)) as typeof mod;
-    } catch (error) {
-      throw new Error(
-        `Local ONNX embedding requires optional package "${moduleName}". Install it or switch to CompatibleHttpEmbeddingProvider. (${error instanceof Error ? error.message : String(error)})`,
-      );
+    } catch (primaryError) {
+      const fallbackPath =
+        process.env.QI_ONNX_MODULE_PATH?.trim() ||
+        path.join(
+          os.homedir(),
+          ".local",
+          "opt",
+          "qi-onnx",
+          "node_modules",
+          "@huggingface",
+          "transformers",
+          "dist",
+          "transformers.node.mjs",
+        );
+      if (existsSync(fallbackPath)) {
+        mod = (await import(pathToFileURL(fallbackPath).href)) as typeof mod;
+      } else {
+        throw new Error(
+          `Local ONNX embedding requires optional package "${moduleName}". Install it or switch to CompatibleHttpEmbeddingProvider. (${primaryError instanceof Error ? primaryError.message : String(primaryError)})`,
+        );
+      }
     }
     if (mod.env && this.cacheDir) {
       mod.env.cacheDir = this.cacheDir;
+    }
+    if (mod.env && this.remoteHost) {
+      mod.env.remoteHost = this.remoteHost;
     }
     if (mod.env && this.localFilesOnly) {
       mod.env.allowRemoteModels = false;

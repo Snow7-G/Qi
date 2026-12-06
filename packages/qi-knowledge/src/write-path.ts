@@ -22,8 +22,18 @@ import type {
 } from "./types.js";
 
 const MIN_RAW_CHARS = 30;
-const MIN_BODY_CHARS = 200;
+const MIN_BODY_RAW_CHARS = 40;
+const MIN_BODY_INFO_UNITS = 100;
 const MAX_BODY_CHARS = 800;
+
+function bodyInfoUnits(text: string): number {
+  let cjk = 0;
+  for (let i = 0; i < text.length; i += 1) {
+    const code = text.charCodeAt(i);
+    if (code >= 0x4e00 && code <= 0x9fff) cjk += 1;
+  }
+  return text.length - cjk + cjk * 3;
+}
 
 const GATE1_DIMENSIONS = [
   { name: "task_relevance", instruction: "Is this turn tied to an actual task or technical problem?" },
@@ -78,8 +88,9 @@ function routeGate1(scores: Gate1Scores, trigger: TriggerSource): Gate1Decision 
 function isValidCandidate(c: ExtractedKnowledgeCandidate): boolean {
   if (c.kind !== "fact" && c.kind !== "experience") return false;
   if (!c.title.trim() || !c.summary.trim()) return false;
-  const bodyLen = c.body.trim().length;
-  return bodyLen >= MIN_BODY_CHARS && bodyLen <= MAX_BODY_CHARS;
+  const trimmed = c.body.trim();
+  if (trimmed.length < MIN_BODY_RAW_CHARS || trimmed.length > MAX_BODY_CHARS) return false;
+  return bodyInfoUnits(trimmed) >= MIN_BODY_INFO_UNITS;
 }
 
 export interface WritePathDeps {

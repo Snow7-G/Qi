@@ -16,10 +16,22 @@ import type {
   TriggerSource,
 } from "./types.js";
 
-const MIN_BODY_CHARS = 200;
+const MIN_BODY_RAW_CHARS = 40;
+const MIN_BODY_INFO_UNITS = 100;
 const MAX_BODY_CHARS = 800;
 const MIN_INDEPENDENT_SESSIONS = 3;
 const ACTIVE_SESSION_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+function isValidBodyLength(text: string): boolean {
+  const trimmed = text.trim();
+  if (trimmed.length < MIN_BODY_RAW_CHARS || trimmed.length > MAX_BODY_CHARS) return false;
+  let cjk = 0;
+  for (let i = 0; i < trimmed.length; i += 1) {
+    const code = trimmed.charCodeAt(i);
+    if (code >= 0x4e00 && code <= 0x9fff) cjk += 1;
+  }
+  return trimmed.length - cjk + cjk * 3 >= MIN_BODY_INFO_UNITS;
+}
 
 const VALID_REVIEW_RELATIONS = new Set<ReviewRelationType>([
   "DUPLICATE",
@@ -206,9 +218,7 @@ export async function runGate2ForCandidate(
   const generalizedTitle = review.generalizedTitle?.trim() || candidate.title;
   const generalizedSummary = review.generalizedSummary?.trim() || candidate.summary;
   const generalizedBody =
-    review.generalizedBody &&
-    review.generalizedBody.trim().length >= MIN_BODY_CHARS &&
-    review.generalizedBody.trim().length <= MAX_BODY_CHARS
+    review.generalizedBody && isValidBodyLength(review.generalizedBody)
       ? review.generalizedBody.trim()
       : candidateBody;
 

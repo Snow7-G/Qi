@@ -1,4 +1,6 @@
 // P-0001, D-0001, F-0004
+import { existsSync } from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import type { ExtensionFactory } from "@earendil-works/pi-coding-agent";
 import {
@@ -61,13 +63,41 @@ function createDesktopEmbeddingProvider(cacheDir: string): EmbeddingProvider {
       apiKey: process.env.QI_EMBEDDING_API_KEY?.trim() || undefined,
     });
   }
-  if (process.env.QI_EMBEDDING_BACKEND === "onnx") {
+  const sharedModelCache = path.join(os.homedir(), ".cache", "qi-models");
+  const onnxRuntimePath = path.join(
+    os.homedir(),
+    ".local",
+    "opt",
+    "qi-onnx",
+    "node_modules",
+    "@huggingface",
+    "transformers",
+    "dist",
+    "transformers.node.mjs",
+  );
+  const hasCachedE5 =
+    existsSync(path.join(sharedModelCache, "Xenova", "multilingual-e5-small")) &&
+    existsSync(onnxRuntimePath);
+  if (process.env.QI_EMBEDDING_BACKEND === "onnx" || hasCachedE5) {
     return new OnnxE5SmallEmbeddingProvider({
-      cacheDir,
-      localFilesOnly: process.env.QI_EMBEDDING_LOCAL_ONLY === "1",
+      cacheDir: hasCachedE5 ? sharedModelCache : cacheDir,
+      localFilesOnly: process.env.QI_EMBEDDING_LOCAL_ONLY === "1" || hasCachedE5,
+      remoteHost: process.env.QI_HF_ENDPOINT?.trim() || undefined,
     });
   }
   return new DeterministicTestEmbeddingProvider({ modelId: "qi-local-fallback-v1", dim: 384 });
+}
+
+function resolveLocalOllamaUrl(): string | null {
+  if (process.env.PI_APP_TEST_MODE || process.env.QI_OLLAMA_DISABLE === "1") {
+    return null;
+  }
+  const configured = process.env.QI_OLLAMA_URL?.trim();
+  if (configured) return configured;
+  if (existsSync(path.join(os.homedir(), ".ollama", "models"))) {
+    return "http://127.0.0.1:11434";
+  }
+  return null;
 }
 
 function createDesktopDecisionEngine(): DecisionEngine {
@@ -82,11 +112,11 @@ function createDesktopDecisionEngine(): DecisionEngine {
       model: process.env.QI_JEV_MODEL?.trim() || undefined,
     });
   }
-  const ollamaUrl = process.env.QI_OLLAMA_URL?.trim();
+  const ollamaUrl = resolveLocalOllamaUrl();
   if (ollamaUrl) {
     return new OllamaDecisionEngine({
       baseUrl: ollamaUrl,
-      model: process.env.QI_OLLAMA_DECISION_MODEL?.trim() || "d3:2b",
+      model: process.env.QI_OLLAMA_DECISION_MODEL?.trim() || "qwen2.5:1.5b",
     });
   }
   return new ScriptedDecisionEngine({
@@ -140,10 +170,10 @@ function createOptionalLlmClient(): TextCompletionClient | null {
       },
     };
   }
-  const ollamaUrl = process.env.QI_OLLAMA_URL?.trim();
+  const ollamaUrl = resolveLocalOllamaUrl();
   if (ollamaUrl) {
     const baseUrl = ollamaUrl.replace(/\/+$/, "");
-    const model = process.env.QI_OLLAMA_EXTRACT_MODEL?.trim() || process.env.QI_OLLAMA_DECISION_MODEL?.trim() || "d3:2b";
+    const model = process.env.QI_OLLAMA_EXTRACT_MODEL?.trim() || process.env.QI_OLLAMA_DECISION_MODEL?.trim() || "qwen2.5:1.5b";
     return {
       async complete(req) {
         const controller = new AbortController();

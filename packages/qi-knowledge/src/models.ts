@@ -89,8 +89,8 @@ export class LlmKnowledgeExtractor implements KnowledgeExtractor {
   }): Promise<readonly ExtractedKnowledgeCandidate[]> {
     const systemPrompt = [
       "Extract ONLY high-value, verified, reusable knowledge items from the transcript.",
-      "Prefer returning an empty array [] over noisy or uncertain items.",
-      "Each item must be either kind='fact' or kind='experience', with body strictly 200-800 chars.",
+      "Prefer returning an empty array [] over noisy, chitchat, or uncertain items.",
+      "Each item must be either kind='fact' or kind='experience', with a self-contained body (60-800 chars) preserving exact parameters and verification outcome.",
       'Return JSON: {"items":[{"kind":"fact|experience","title":"...","summary":"...","body":"..."}]}',
     ].join("\n");
     const response = await this.llm.complete({
