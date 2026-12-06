@@ -5,6 +5,7 @@
   "scripts": {
     "preview": "remotion preview src/index.ts",
     "render": "remotion render src/index.ts PiShowcase out/pi-showcase.mp4 --codec h264",
+    "render:rsi": "remotion render src/index.ts QiRsiIntro out/qi-rsi-intro.mp4 --codec h264",
     "build": "pnpm run typecheck",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
