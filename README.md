@@ -11,6 +11,14 @@
 [![Storage](https://img.shields.io/badge/storage-node%3Asqlite%20WAL-2563eb.svg)](#packages)
 [![Local AI](https://img.shields.io/badge/local--ai-ONNX%20E5%20%2B%20Ollama-6a55f2.svg)](#benchmarks)
 
+<br />
+
+<a href="./docs/media/qi-rsi-intro.mp4">
+  <img src="./docs/media/qi-rsi-intro-poster.png" alt="Watch qi Soft-Asset RSI walkthrough (1:28, English)" width="760" />
+</a>
+
+<sub>▶ <a href="./docs/media/qi-rsi-intro.mp4">Watch the 88-second English Soft-Asset RSI walkthrough (1080p MP4)</a></sub>
+
 </div>
 
 ---
