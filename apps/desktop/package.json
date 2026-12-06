@@ -8,7 +8,7 @@
   "homepage": "https://github.com/minghinmatthewlam/pi-gui",
   "main": "out/main/main.js",
   "scripts": {
-    "build:deps": "pnpm --dir ../.. --filter @pi-gui/session-driver --filter @pi-gui/pi-sdk-driver --filter @pi-gui/extension-ui --filter @pi-gui/catalogs run build",
+    "build:deps": "pnpm --dir ../.. --filter @pi-gui/session-driver --filter @pi-gui/pi-sdk-driver --filter @pi-gui/extension-ui --filter @pi-gui/catalogs --filter @qi/local-ai --filter @qi/memory --filter @qi/knowledge run build",
     "build:notification-helper": "node scripts/build-notification-status-helper.mjs",
     "dev": "node scripts/dev.mjs",
     "build": "pnpm run build:deps && pnpm run build:notification-helper && electron-vite build",
@@ -104,6 +104,9 @@
     "@pi-gui/extension-ui": "workspace:*",
     "@pi-gui/pi-sdk-driver": "workspace:*",
     "@pi-gui/session-driver": "workspace:*",
+    "@qi/knowledge": "workspace:*",
+    "@qi/local-ai": "workspace:*",
+    "@qi/memory": "workspace:*",
     "@silvia-odwyer/photon-node": "0.3.4",
     "@smithy/core": "^3.29.0",
     "@smithy/credential-provider-imds": "^4.5.2",

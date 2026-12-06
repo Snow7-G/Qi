@@ -48,6 +48,7 @@ import {
   createScheduledTaskRuntimeTools,
   type ScheduledTaskRuntimeBridge,
 } from "./scheduled-tasks/scheduled-task-runtime";
+import { createDesktopQiServices, type DesktopQiServices } from "./qi/qi-services";
 import { getChangedFiles, getFileDiff, stageFile } from "./platform/files/app-store-diff";
 import { listWorkspaceFiles, readWorkspaceFile } from "./platform/files/app-store-files";
 import { resolveExistingWorkspacePath } from "./platform/files/workspace-paths";
@@ -102,6 +103,7 @@ const devReloadMarkersEnabled = process.env.PI_APP_DEV_RELOAD_MARKERS === "1";
 const TURN_CAPTURE_BACKSTOP_MS = 10_000;
 let store: DesktopAppStore;
 let extensionViewOwner: DesktopExtensionViewOwner | undefined;
+let qiServices: DesktopQiServices | undefined;
 let windowOwner: WindowOwner;
 const themeManager = new ThemeManager();
 const editorService = new EditorService();
@@ -982,6 +984,15 @@ app
       | undefined;
     const orchestrationRuntimeBridge = createStoreBackedOrchestrationRuntimeBridge();
     const scheduledTaskRuntimeBridge = createStoreBackedScheduledTaskRuntimeBridge();
+    let qiBuiltinExtensions: readonly ReturnType<typeof createDesktopQiServices>["builtinExtensions"][number][] = [];
+    try {
+      const qiServicesInstance = createDesktopQiServices(configuredUserDataDir);
+      qiServices = qiServicesInstance;
+      qiBuiltinExtensions = qiServicesInstance.builtinExtensions;
+    } catch (error) {
+      console.error("[qi] failed to initialize local memory/knowledge services; continuing without them:", error);
+      qiServices = undefined;
+    }
     const checkpoints = new TurnCheckpointStore(configuredUserDataDir);
     const extensionViews: DesktopExtensionViewOwner = new DesktopExtensionViewOwner({
       frameDocument: extensionFrameDocument,
@@ -1044,6 +1055,7 @@ app
             }
           }),
         },
+        ...qiBuiltinExtensions,
       ],
     };
     store = new DesktopAppStore({
@@ -1311,7 +1323,13 @@ app.on("before-quit", (event) => {
   // Renderers send their debounced drafts first so the store flush below includes them.
   const flush = composerDraftFlusher
     .flush(windowOwner.allWindows())
-    .then(() => Promise.all([quittingStore.flushPersistence(), extensionViewOwner?.dispose()]))
+    .then(() =>
+      Promise.all([
+        quittingStore.flushPersistence(),
+        extensionViewOwner?.dispose(),
+        qiServices?.dispose(),
+      ]),
+    )
     .catch((error: unknown) => {
       console.error("pi-gui: persistence flush failed during quit:", error);
     });
